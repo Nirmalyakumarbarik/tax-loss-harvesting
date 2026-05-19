@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Tax Loss Harvesting</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      background-color: #0d1117;
+      color: white;
+      font-family: Arial;
+      padding: 20px;
+    }
+
+    h1 {
+      color: white;
+    }
+
+    .top-cards {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card1 {
+      background-color: #161b22;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 20px;
+      width: 50%;
+    }
+
+    .card2 {
+      background-color: #1a3a6e;
+      border: 1px solid #2b5ab7;
+      border-radius: 10px;
+      padding: 20px;
+      width: 50%;
+    }
+
+    .card1 h2, .card2 h2 {
+      margin-top: 0;
+    }
+
+    .myrow {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .greentxt {
+      color: #22c55e;
+    }
+
+    .redtxt {
+      color: #ef4444;
+    }
+
+    .line {
+      border: none;
+      border-top: 1px solid #333;
+      margin: 10px 0;
+    }
+
+    .bigtxt {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .savingsbox {
+      background-color: #14532d;
+      border: 1px solid #22c55e;
+      border-radius: 8px;
+      padding: 10px;
+      color: #22c55e;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .holdingstable {
+      background-color: #161b22;
+      border: 1px solid #333;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .tableheader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 20px;
+      border-bottom: 1px solid #333;
+    }
+
+    .tableheader h3 {
+      margin: 0;
+    }
+
+    button {
+      background: none;
+      border: 1px solid #555;
+      color: #aaa;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 15px;
+      font-size: 12px;
+      color: #666;
+      border-bottom: 1px solid #222;
+    }
+
+    td {
+      padding: 12px 15px;
+      font-size: 14px;
+      border-bottom: 1px solid #1c2330;
+    }
+
+    tr:hover {
+      background-color: #1c2330;
+      cursor: pointer;
+    }
+
+    .selectedrow {
+      background-color: #1e3a5f;
+    }
+
+    .graytext {
+      color: #666;
+      font-size: 12px;
+    }
+
+    .sellbadge {
+      background-color: #1e3a5f;
+      color: #60a5fa;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      border: 1px solid #2b5ab7;
+    }
+
+    .coinicon {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: bold;
+      margin-right: 8px;
+    }
+
+    .coinrow {
+      display: flex;
+      align-items: center;
+    }
+
+    .gridhalf {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .sectionlabel {
+      font-size: 11px;
+      color: #555;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+// all the coins data
+var coins = [
+  { id: 1,  name: "Bitcoin",   sym: "BTC",  color: "#f7931a", bg: "rgba(247,147,26,0.2)",  qty: 0.5432, buyPrice: 2100000, nowPrice: 2450000, stGain: 15000,  ltGain: 85000  },
+  { id: 2,  name: "Ethereum",  sym: "ETH",  color: "#627eea", bg: "rgba(98,126,234,0.2)",   qty: 3.21,   buyPrice: 130000,  nowPrice: 165000,  stGain: 500,    ltGain: -1000  },
+  { id: 3,  name: "Solana",    sym: "SOL",  color: "#9945ff", bg: "rgba(153,69,255,0.2)",   qty: 45.8,   buyPrice: 7200,    nowPrice: 9800,    stGain: 3200,   ltGain: -800   },
+  { id: 4,  name: "Cardano",   sym: "ADA",  color: "#4a90e2", bg: "rgba(74,144,226,0.2)",   qty: 5000,   buyPrice: 32,      nowPrice: 48,      stGain: 4000,   ltGain: -12000 },
+  { id: 5,  name: "Polkadot",  sym: "DOT",  color: "#e6007a", bg: "rgba(230,0,122,0.2)",    qty: 120,    buyPrice: 900,     nowPrice: 750,     stGain: -8000,  ltGain: -10000 },
+  { id: 6,  name: "Chainlink", sym: "LINK", color: "#2a5ada", bg: "rgba(42,90,218,0.2)",    qty: 85,     buyPrice: 1100,    nowPrice: 1350,    stGain: 1200,   ltGain: 12000  },
+  { id: 7,  name: "Avalanche", sym: "AVAX", color: "#e84142", bg: "rgba(232,65,66,0.2)",    qty: 18.5,   buyPrice: 2200,    nowPrice: 1800,    stGain: -3500,  ltGain: -5000  },
+  { id: 8,  name: "Uniswap",   sym: "UNI",  color: "#ff007a", bg: "rgba(255,0,122,0.2)",    qty: 200,    buyPrice: 450,     nowPrice: 620,     stGain: 6000,   ltGain: 18000  },
+  { id: 9,  name: "Polygon",   sym: "MATIC",color: "#8247e5", bg: "rgba(130,71,229,0.2)",   qty: 3200,   buyPrice: 62,      nowPrice: 45,      stGain: -28000, ltGain: -15000 },
+  { id: 10, name: "Cosmos",    sym: "ATOM", color: "#6b7db3", bg: "rgba(107,125,179,0.2)",  qty: 75,     buyPrice: 850,     nowPrice: 1050,    stGain: 4500,   ltGain: 3200   },
+]
+
+// capital gains from the API
+var gainsFromAPI = {
+  stProfits: 1200,
+  stLosses: -500,
+  ltProfits: 2300,
+  ltLosses: -1800,
+}
+
+// fake API call
+function fetchGains() {
+  return new Promise(function(resolve) {
+    setTimeout(function() { resolve(gainsFromAPI) }, 800)
+  })
+}
+
+function fetchCoins() {
+  return new Promise(function(resolve) {
+    setTimeout(function() { resolve(coins) }, 1000)
+  })
+}
+
+// turn number into rupees string
+function toRupees(n) {
+  var neg = n < 0
+  var num = Math.abs(n)
+  var str = ""
+  if (num >= 10000000) str = "₹" + (num / 10000000).toFixed(1) + " Cr"
+  else if (num >= 100000) str = "₹" + (num / 100000).toFixed(1) + " L"
+  else str = "₹" + num.toLocaleString("en-IN")
+  if (neg) str = "-" + str
+  return str
+}
+
+function App() {
+  var [gains, setGains] = React.useState(null)
+  var [allCoins, setAllCoins] = React.useState([])
+  var [checked, setChecked] = React.useState([])
+  var [loading1, setLoading1] = React.useState(true)
+  var [loading2, setLoading2] = React.useState(true)
+  var [showMore, setShowMore] = React.useState(false)
+
+  React.useEffect(function() {
+    fetchGains().then(function(data) {
+      setGains(data)
+      setLoading1(false)
+    })
+    fetchCoins().then(function(data) {
+      setAllCoins(data)
+      setLoading2(false)
+    })
+  }, [])
+
+  function checkCoin(id) {
+    if (checked.includes(id)) {
+      setChecked(checked.filter(function(x) { return x != id }))
+    } else {
+      setChecked([...checked, id])
+    }
+  }
+
+  function checkAll() {
+    if (checked.length == allCoins.length) {
+      setChecked([])
+    } else {
+      setChecked(allCoins.map(function(c) { return c.id }))
+    }
+  }
+
+  // work out new gains after harvesting
+  var stP = gains ? gains.stProfits : 0
+  var stL = gains ? gains.stLosses : 0
+  var ltP = gains ? gains.ltProfits : 0
+  var ltL = gains ? gains.ltLosses : 0
+
+  for (var i = 0; i < allCoins.length; i++) {
+    var coin = allCoins[i]
+    if (!checked.includes(coin.id)) continue
+    if (coin.stGain > 0) stP = stP + coin.stGain
+    else stL = stL + coin.stGain
+    if (coin.ltGain > 0) ltP = ltP + coin.ltGain
+    else ltL = ltL + coin.ltGain
+  }
+
+  var preTotalGain = gains ? gains.stProfits + gains.stLosses + gains.ltProfits + gains.ltLosses : 0
+  var afterTotalGain = stP + stL + ltP + ltL
+  var youSave = preTotalGain - afterTotalGain
+
+  var tableCoins = showMore ? allCoins : allCoins.slice(0, 5)
+
+  return (
+    <div>
+      <h1>Tax Loss Harvesting</h1>
+      <p style={{color: "#888"}}>Pick coins below to see how it affects your taxes.</p>
+
+      {/* the two cards */}
+      {loading1 ? <p>Loading gains...</p> : (
+        <div className="top-cards">
+
+          <div className="card1">
+            <h2>Pre-Harvesting</h2>
+            <div className="gridhalf">
+              <div>
+                <div className="sectionlabel">Short Term</div>
+                <div className="myrow"><span style={{color:"#aaa"}}>Profits</span> <span className="greentxt">{toRupees(gains.stProfits)}</span></div>
+                <div className="myrow"><span style={{color:"#aaa"}}>Losses</span>  <span className="redtxt">{toRupees(gains.stLosses)}</span></div>
+              </div>
+              <div>
+                <div className="sectionlabel">Long Term</div>
+                <div className="myrow"><span style={{color:"#aaa"}}>Profits</span> <span className="greentxt">{toRupees(gains.ltProfits)}</span></div>
+                <div className="myrow"><span style={{color:"#aaa"}}>Losses</span>  <span className="redtxt">{toRupees(gains.ltLosses)}</span></div>
+              </div>
+            </div>
+            <hr className="line" />
+            <div className="myrow"><span style={{color:"#aaa"}}>ST Net Gain</span><span>{toRupees(gains.stProfits + gains.stLosses)}</span></div>
+            <div className="myrow"><span style={{color:"#aaa"}}>LT Net Gain</span><span>{toRupees(gains.ltProfits + gains.ltLosses)}</span></div>
+            <hr className="line" />
+            <div className="myrow">
+              <span style={{color:"#aaa"}}>Realised Capital Gains</span>
+              <span className="bigtxt">{toRupees(preTotalGain)}</span>
+            </div>
+          </div>
+
+          <div className="card2">
+            <h2>After Harvesting</h2>
+            <div className="gridhalf">
+              <div>
+                <div className="sectionlabel">Short Term</div>
+                <div className="myrow"><span style={{color:"#aaa"}}>Profits</span> <span className="greentxt">{toRupees(stP)}</span></div>
+                <div className="myrow"><span style={{color:"#aaa"}}>Losses</span>  <span className="redtxt">{toRupees(stL)}</span></div>
+              </div>
+              <div>
+                <div className="sectionlabel">Long Term</div>
+                <div className="myrow"><span style={{color:"#aaa"}}>Profits</span> <span className="greentxt">{toRupees(ltP)}</span></div>
+                <div className="myrow"><span style={{color:"#aaa"}}>Losses</span>  <span className="redtxt">{toRupees(ltL)}</span></div>
+              </div>
+            </div>
+            <hr className="line" />
+            <div className="myrow"><span style={{color:"#aaa"}}>ST Net Gain</span><span>{toRupees(stP + stL)}</span></div>
+            <div className="myrow"><span style={{color:"#aaa"}}>LT Net Gain</span><span>{toRupees(ltP + ltL)}</span></div>
+            <hr className="line" />
+            <div className="myrow">
+              <span style={{color:"#aaa"}}>Realised Capital Gains</span>
+              <span className="bigtxt">{toRupees(afterTotalGain)}</span>
+            </div>
+            {youSave > 0 && (
+              <div className="savingsbox">
+                ✓ You're going to save {toRupees(youSave)} in taxes!
+              </div>
+            )}
+          </div>
+
+        </div>
+      )}
+
+      {/* holdings table */}
+      {loading2 ? <p>Loading holdings...</p> : (
+        <div className="holdingstable">
+          <div className="tableheader">
+            <h3>Holdings {checked.length > 0 && <span style={{color:"#60a5fa", fontSize:14}}>({checked.length} selected)</span>}</h3>
+            <button onClick={function() { setShowMore(!showMore) }}>
+              {showMore ? "Show Less" : "View All"}
+            </button>
+          </div>
+          <div style={{overflowX: "auto"}}>
+            <table>
+              <thead>
+                <tr>
+                  <th><input type="checkbox" checked={checked.length == allCoins.length} onChange={checkAll} /></th>
+                  <th>Asset</th>
+                  <th>Holdings</th>
+                  <th>Avg Buy Price</th>
+                  <th>Current Price</th>
+                  <th>Short-Term Gain</th>
+                  <th>Long-Term Gain</th>
+                  <th>Amount to Sell</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tableCoins.map(function(coin) {
+                  var isChecked = checked.includes(coin.id)
+                  var sellAmt = coin.qty * coin.nowPrice
+
+                  return (
+                    <tr key={coin.id} className={isChecked ? "selectedrow" : ""} onClick={function() { checkCoin(coin.id) }}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={function() { checkCoin(coin.id) }}
+                          onClick={function(e) { e.stopPropagation() }}
+                        />
+                      </td>
+                      <td>
+                        <div className="coinrow">
+                          <div className="coinicon" style={{background: coin.bg, color: coin.color}}>
+                            {coin.sym.slice(0,2)}
+                          </div>
+                          <div>
+                            <div>{coin.name}</div>
+                            <div className="graytext">{coin.sym}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div>{coin.qty}</div>
+                        <div className="graytext">{"₹" + (coin.qty * coin.nowPrice).toLocaleString("en-IN", {maximumFractionDigits:0})}</div>
+                      </td>
+                      <td>{"₹" + coin.buyPrice.toLocaleString("en-IN")}</td>
+                      <td>{"₹" + coin.nowPrice.toLocaleString("en-IN")}</td>
+                      <td className={coin.stGain >= 0 ? "greentxt" : "redtxt"}>{toRupees(coin.stGain)}</td>
+                      <td className={coin.ltGain >= 0 ? "greentxt" : "redtxt"}>{toRupees(coin.ltGain)}</td>
+                      <td>
+                        {isChecked
+                          ? <span className="sellbadge">{"₹" + sellAmt.toLocaleString("en-IN", {maximumFractionDigits:0})}</span>
+                          : <span style={{color:"#444"}}>-</span>
+                        }
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />)
+</script>
+
+</body>
+</html>
